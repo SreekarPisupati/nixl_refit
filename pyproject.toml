@@ -1,0 +1,14 @@
+[project]
+name = "p2-nixl-refit"
+version = "0.1.0"
+description = "NIXL Allocation-Level Registration & CUDA BF16 XOR-Delta RL Weight-Refit Engine"
+requires-python = ">=3.11"
+dependencies = [
+    "torch",
+    "pytest",
+    "ninja",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
