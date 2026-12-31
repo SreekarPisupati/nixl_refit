@@ -200,8 +200,24 @@ void decode_xor_delta_inplace_cuda(
     TORCH_CHECK(w_prev.is_cuda(), "w_prev must be on CUDA");
     TORCH_CHECK(w_prev.dtype() == at::kBFloat16, "w_prev must be bfloat16");
     TORCH_CHECK(w_prev.is_contiguous(), "w_prev must be contiguous");
+    TORCH_CHECK(hi_masks.is_cuda() && hi_masks.dtype() == at::kUInt32 &&
+                    hi_masks.is_contiguous(),
+                "hi_masks must be contiguous uint32 CUDA tensor");
+    TORCH_CHECK(lo_masks.is_cuda() && lo_masks.dtype() == at::kUInt32 &&
+                    lo_masks.is_contiguous(),
+                "lo_masks must be contiguous uint32 CUDA tensor");
+    TORCH_CHECK(packed_bytes.is_cuda() && packed_bytes.dtype() == at::kByte &&
+                    packed_bytes.is_contiguous(),
+                "packed_bytes must be contiguous uint8 CUDA tensor");
+    TORCH_CHECK(hi_masks.numel() == lo_masks.numel(),
+                "hi_masks and lo_masks must have the same length");
 
     const int64_t num_elems = w_prev.numel();
+    const int64_t expected_warps = (num_elems + kWarpSize - 1) / kWarpSize;
+    TORCH_CHECK(hi_masks.numel() == expected_warps,
+                "mask length must equal ceil(num_elems / 32)");
+    TORCH_CHECK(packed_bytes.numel() <= 2 * num_elems,
+                "packed_bytes longer than 2 bytes per element");
     const int64_t num_warps = hi_masks.numel();
     if (num_elems == 0 || packed_bytes.numel() == 0) {
         return;

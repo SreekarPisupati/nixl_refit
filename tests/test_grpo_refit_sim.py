@@ -7,7 +7,9 @@ import torch
 
 from p2_refit.grpo_sim import (
     EffectiveBandwidthResult,
+    break_even_link_gbps,
     compute_effective_refit_gbps,
+    decode_overlapped_break_even_link_gbps,
     simulate_grpo_step,
 )
 
@@ -52,3 +54,27 @@ def test_effective_refit_bandwidth_accounts_for_codec_overhead() -> None:
     assert res.net_effective_gbps > 50.0
     assert res.total_refit_ms > res.wire_ms
     assert res.speedup_vs_raw > 1.0
+
+
+def test_break_even_link_model_matches_speedup_crossing() -> None:
+    """At the predicted break-even link rate, speedup vs raw transfer is ~1.0."""
+    orig = 128 * 1024 * 1024
+    wire = 17_580_000
+    enc_ms, dec_ms = 3.4, 4.1
+    link = break_even_link_gbps(orig, wire, enc_ms, dec_ms)
+    res = compute_effective_refit_gbps(orig, wire, enc_ms, dec_ms, link_gbps=link)
+    assert abs(res.speedup_vs_raw - 1.0) < 0.01
+    assert res.speedup_vs_raw > 1.0 - 1e-9 or res.speedup_vs_raw <= 1.0
+
+    # Decode-only break-even is higher than total (encode hidden): decode fewer ms, so wider link.
+    link_dec = decode_overlapped_break_even_link_gbps(orig, wire, dec_ms)
+    assert link_dec > link
+    res_slow = compute_effective_refit_gbps(orig, wire, enc_ms, dec_ms, link_gbps=link * 0.5)
+    assert res_slow.speedup_vs_raw > 1.0
+
+
+def test_break_even_handles_no_savings() -> None:
+    """No wire savings or zero codec time returns 0 rather than dividing by zero."""
+    assert break_even_link_gbps(1000, 1000, 1.0, 1.0) == 0.0
+    assert decode_overlapped_break_even_link_gbps(1000, 2000, 1.0) == 0.0
+    assert break_even_link_gbps(1000, 500, 0.0, 0.0) == 0.0

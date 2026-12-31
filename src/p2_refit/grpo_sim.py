@@ -94,3 +94,38 @@ def compute_effective_refit_gbps(
         net_effective_gbps=net_effective_gbps,
         speedup_vs_raw=speedup_vs_raw,
     )
+
+
+def break_even_link_gbps(
+    original_bytes: int,
+    wire_bytes: int,
+    encode_ms: float,
+    decode_ms: float,
+) -> float:
+    """Link rate (GB/s) below which total codec + wire time beats raw transfer.
+
+    Speedup > 1 when (orig - wire) / link > encode + decode, i.e.
+    link < (orig - wire) / (encode + decode).
+    """
+    saved_gb = (original_bytes - wire_bytes) / 1e9
+    total_s = (encode_ms + decode_ms) / 1e3
+    if saved_gb <= 0.0 or total_s <= 0.0:
+        return 0.0
+    return saved_gb / total_s
+
+
+def decode_overlapped_break_even_link_gbps(
+    original_bytes: int,
+    wire_bytes: int,
+    decode_ms: float,
+) -> float:
+    """Link rate below which codec wins if encode is fully hidden behind training.
+
+    Speedup > 1 when (orig - wire) / link > decode, i.e.
+    link < (orig - wire) / decode.
+    """
+    saved_gb = (original_bytes - wire_bytes) / 1e9
+    decode_s = decode_ms / 1e3
+    if saved_gb <= 0.0 or decode_s <= 0.0:
+        return 0.0
+    return saved_gb / decode_s

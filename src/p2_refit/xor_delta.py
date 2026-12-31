@@ -187,6 +187,16 @@ def decode_xor_delta_inplace(w_prev: torch.Tensor, payload: XorDeltaPayload) -> 
         raise ValueError("decode_xor_delta_inplace requires contiguous tensor for in-place update")
     if w_prev.numel() != payload.num_elems:
         raise ValueError(f"Element count mismatch: {w_prev.numel()} vs {payload.num_elems}")
+    expected_warps = (payload.num_elems + 31) // 32
+    if payload.hi_masks.numel() != expected_warps or payload.lo_masks.numel() != expected_warps:
+        raise ValueError(
+            f"Mask length mismatch: expected {expected_warps} warps, "
+            f"got hi={payload.hi_masks.numel()} lo={payload.lo_masks.numel()}"
+        )
+    if payload.hi_masks.device != payload.lo_masks.device or payload.hi_masks.device != w_prev.device:
+        raise ValueError("Payload masks must live on the same device as w_prev")
+    if payload.packed_bytes.numel() > 2 * payload.num_elems:
+        raise ValueError("Packed payload is longer than 2 bytes per element")
 
     if w_prev.is_cuda:
         ext = load_cuda_extension()

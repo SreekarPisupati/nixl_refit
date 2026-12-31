@@ -1,44 +1,89 @@
-# P2: NIXL Allocation-Level Registration & XOR-Delta RL Weight-Refit Engine
+# P2 - NIXL Allocation-Level Registration & XOR-Delta RL Weight-Refit Engine
 
-Benchmarking and eliminating the three primary bottlenecks in iterative RL post-training (GRPO) weight refit from Megatron-Core to inference workers:
+Weight refit from a Megatron-Core trainer to inference workers is one of the slowest parts of
+iterative GRPO. I broke the cost into three pieces and built a local, testable harness for each:
 
-1. **Per-Tensor Registration & Lookup Overhead (`dynamo#9178`)**: Slab registration (`registerMem`) vs. 1,024+ per-tensor registrations, split-path `prepXferDlist` + `makeXferReq` vs. `createXferReq`, and descriptor coalescing (`skipDescMerge` on/off) with `nixlXferTelemetry` (`postDuration`, `xferDuration`, `totalBytes`).
-2. **Redundant Bit Transfers (`NeMo-RL #2444`)**: **CUDA BF16 Byte-Split + Warp-Ballot Bitmask Compaction** (`csrc/xor_delta.cu`) achieving bitwise-exact (`torch.equal == True`) in-place reconstruction across GRPO learning rates (`1e-6` to `1e-4`).
-3. **Async Handle-Repost Hazards (`nixl#1433`) & M2N Reshard**: 10,000-iteration handle-repost & per-chunk checksum torture suite comparing ungated reuse against `IDLE -> POSTED -> COMPLETED` state gating, plus 4× H100/IB `nsys` M2N vs. gather-and-broadcast.
+1. **Per-tensor registration / lookup overhead** (`dynamo#9178`): registering 1,024+ individual
+   weight tensors versus one contiguous slab, split `prepXferDlist` + `makeXferReq` versus
+   `createXferReq`, and descriptor coalescing (`skipDescMerge`).
+2. **Redundant bit transfers** (`NeMo-RL #2444`): BF16 XOR-delta codec. Split `w_new ^ w_prev`
+   into high/low byte planes, pack non-zero bytes with warp ballots (`csrc/xor_delta.cu`), and
+   reconstruct in place on the receiver (bitwise exact).
+3. **Async handle-repost hazards** (`nixl#1433`): an `IDLE -> POSTED -> COMPLETED` state
+   machine and per-chunk checksum torture suite that reproduces stale-handle corruption when
+   ungated, and gates it to zero when enforced.
 
-## Repository Layout
-- `csrc/` — CUDA BF16 XOR-delta kernels (`xor_delta.cu`) and PyTorch C++ extension (`bindings.cpp`).
-- `src/p2_refit/` — Python API (`xor_delta.py`), GRPO step simulator & effective GB/s model (`grpo_sim.py`), and 10k handle-repost torture suite (`repost_torture.py`).
-- `linux_nixl/` — C++20/Meson NIXL harnesses (`slab_bench.cpp`, `repost_torture.cpp`), 4× H100 M2N benchmark (`m2n_reshard_bench.py`), and remote tier runner (`run_remote_tier.sh`).
-- `tests/` — TDD test suite (`test_xor_delta.py`, `test_grpo_refit_sim.py`, `test_repost_torture.py`).
-- `scripts/bench_local.py` — Local RTX 4050 (`local-4050`) sweep & torture benchmark.
+## What is measured vs. what is not
 
-## Quickstart (Local `local-4050` Tier)
+- **Measured locally (RTX 4050 Laptop, 6 GB, SM 8.9, CUDA 12.9):** the XOR-delta CUDA extension,
+  LR/size sweeps, 35-case adversarial integrity audit, and the 10,000-iteration Python
+  handle-repost torture suite. Results: `results/local_bench_rtx4050.md` + `.json`.
+- **Derived from measured timings:** effective refit GB/s and break-even link bandwidth.
+- **Not measured yet:** NIXL slab registration, descriptor coalescing, and multi-node M2N.
+  The harnesses exist in `linux_nixl/` (`slab_bench.cpp`, `repost_torture.cpp`,
+  `m2n_reshard_bench.py`) but need a Linux box with `nixl` + `pkg-config` + Meson. The previous
+  `aikosh-5g` attempt passed the 20 tests and then stopped at `meson` because `pkg-config` was
+  missing (`results/aikosh_5g/p2_nixl.log`). I am not reporting numbers for that part.
+
+## Local measured results
+
+### XOR-delta codec (128 MB BF16 slab, 64M elements)
+
+Wire bytes = mask headers (2 x 4 B per 32 elements) + packed non-zero bytes, excluding transport
+framing. Encode/decode are wall-clock means on the RTX 4050; the kernel is memory-bandwidth
+bound (two reads of both tensors for encode, scan + scatter for decode).
+
+| LR | Wire MB | Reduction | Ratio | Encode ms | Decode ms | Net GB/s @50GB/s | Break-even link GB/s | Decode-only break-even GB/s | Bitwise exact |
+|---|---|---|---|---|---|---|---|---|---|
+| 1e-6 | 17.58 | 86.9% | 7.63x | 4.14 | 4.88 | 14.31 | 12.9 | 23.9 | True |
+| 1e-5 | 24.67 | 81.6% | 5.44x | 5.19 | 5.82 | 11.67 | 9.9 | 18.8 | True |
+| 1e-4 | 63.18 | 52.9% | 2.12x | 5.08 | 6.42 | 10.51 | 6.2 | 11.1 | True |
+
+**The honest read:** on this GPU the codec is compute-bound, not link-bound. At 50 GB/s raw
+transfer of 128 MB takes 2.68 ms, while encode + decode costs 9-11.5 ms, so net effective
+bandwidth is only ~10-14 GB/s (0.21-0.29x). XOR-delta wins only when the link is slower than
+the break-even rate (6.2-12.9 GB/s at these LRs) or when encode is hidden behind the training
+step and the link is below the decode-only break-even (11.1-23.9 GB/s). That break-even model is
+the useful output here; it tells you when to turn the codec on instead of assuming it always wins.
+
+Codec sizes scale linearly (table in `results/local_bench_rtx4050.md`), and 35 adversarial
+round-trips across 7 sizes and 5 sparsity patterns (identical, 1%, 10%, 50%, all-bit-flip) are
+bitwise exact.
+
+### Handle-repost torture (10,000 iterations, per-chunk checksum validation)
+
+| Mode | Iterations | Corruptions | Stale reposts gated |
+|---|---|---|---|
+| Ungated (reproduces `nixl#1433`) | 10,000 | 9,996 | 0 |
+| State-gated (`IDLE -> POSTED -> COMPLETED`) | 10,000 | 0 | 7,997 |
+
+This is a Python model of the handle lifecycle + checksums, not a NIXL runtime test.
+
+## Layout
+
+- `csrc/xor_delta.cu`, `csrc/bindings.cpp` - CUDA BF16 XOR-delta kernels and PyTorch extension.
+- `src/p2_refit/` - `xor_delta.py` (loader + CPU fallback), `grpo_sim.py` (GRPO step model,
+  effective refit bandwidth, break-even link helpers), `repost_torture.py` (state machine and
+  checksum torture).
+- `scripts/bench_local.py` - regenerates the local JSON/Markdown results.
+- `linux_nixl/` - C++20/Meson NIXL harnesses for Linux/Spot tiers.
+- `tests/` - 28 pytest tests.
+
+## Reproduce
+
 ```powershell
-pytest -v
-python scripts/bench_local.py
-python c:\dev\.agents\skills\gpu-tier-gate\scripts\verify_tier.py --tier auto
+.venv\Scripts\python.exe -m pytest -q                              # 28 tests
+$env:PYTHONPATH="src"; .venv\Scripts\python.exe scripts\bench_local.py
 ```
 
-## Local Measured Results (`local-4050`: RTX 4050 6 GB, SM 8.9)
-128 MB BF16 slab (`67,108,864` elements, `134.22 MB` raw), `torch.equal == True` on all runs:
+On Linux with NIXL installed:
 
-| LR | Wire MB | Payload Reduction | Ratio | Encode ms | Decode ms |
-|---|---|---|---|---|---|
-| `1e-6` | `17.58 MB` | `86.9%` | `7.63x` | `3.62 ms` | `4.21 ms` |
-| `1e-5` | `24.67 MB` | `81.6%` | `5.44x` | `4.19 ms` | `5.29 ms` |
-| `1e-4` | `63.18 MB` | `52.9%` | `2.12x` | `4.39 ms` | `5.41 ms` |
-
-10,000-iteration handle-repost & per-chunk checksum torture suite:
-- Ungated (`nixl#1433` reproduction): `9,996` corruptions / `10,000` iterations.
-- State-gated (`IDLE -> POSTED -> COMPLETED`): `0` corruptions / `10,000` iterations (`7,997` stale reposts gated).
-
-## Remote Linux / Spot Tiers (`aikosh-5g`, `aikosh-20g`, `spot-h100-b200`)
 ```bash
 bash linux_nixl/run_remote_tier.sh
 ```
 
-## Frontier References
-- `ai-dynamo/nixl` (`src/core/nixl_agent.cpp`, `src/infra/nixl_memory_section.cpp`, `src/bindings/python/nixl_bindings.cpp`)
+## References
+
+- `ai-dynamo/nixl` (`src/core/nixl_agent.cpp`, `src/infra/nixl_memory_section.cpp`)
 - `kvcache-ai/Mooncake` Transfer Engine
 - `fabric-lib` (MLSys 2026) one-sided RDMA weight transfer

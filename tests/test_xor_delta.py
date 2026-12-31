@@ -79,3 +79,52 @@ def test_xor_delta_grpo_lr_compression() -> None:
     recon = w_prev.clone()
     decode_xor_delta_inplace(recon, payload)
     assert torch.equal(recon.view(torch.uint16), w_new.view(torch.uint16))
+
+
+def test_xor_delta_rejects_corrupt_payload_shapes() -> None:
+    """Decode must fail loudly when payload masks do not match the tensor or are on CPU."""
+    dev = _device()
+    w_prev = torch.randn(257, dtype=torch.bfloat16, device=dev)
+    w_new = (w_prev.float() + 1e-3).to(torch.bfloat16)
+    payload = encode_xor_delta(w_prev, w_new)
+
+    bad = type(payload)(
+        hi_masks=payload.hi_masks[:-1],
+        lo_masks=payload.lo_masks[:-1],
+        packed_bytes=payload.packed_bytes,
+        num_elems=payload.num_elems,
+        original_bytes=payload.original_bytes,
+    )
+    with pytest.raises((ValueError, RuntimeError)):
+        decode_xor_delta_inplace(w_prev.clone(), bad)
+
+    cpu_masks = type(payload)(
+        hi_masks=payload.hi_masks.cpu(),
+        lo_masks=payload.lo_masks.cpu(),
+        packed_bytes=payload.packed_bytes,
+        num_elems=payload.num_elems,
+        original_bytes=payload.original_bytes,
+    )
+    with pytest.raises((ValueError, RuntimeError)):
+        decode_xor_delta_inplace(w_prev.clone(), cpu_masks)
+
+
+@pytest.mark.parametrize("sparsity", [0.0, 0.01, 0.10, 0.50, 1.0])
+def test_xor_delta_roundtrip_across_sparsity(sparsity: float) -> None:
+    """Bitwise-exact round-trip from identical up to full random bit flip."""
+    dev = _device()
+    torch.manual_seed(123)
+    n = 131_073  # non-multiple of 32 with tail
+    w_prev = torch.randint(0, 65536, (n,), dtype=torch.int32, device=dev).to(torch.uint16).view(torch.bfloat16)
+    if sparsity == 1.0:
+        w_new = (w_prev.view(torch.int16).to(torch.int32) ^ 0xFFFF).to(torch.int16).view(torch.bfloat16)
+    elif sparsity == 0.0:
+        w_new = w_prev.clone()
+    else:
+        flip = torch.rand(n, device=dev) < sparsity
+        bits = torch.randint(0, 65536, (n,), dtype=torch.int32, device=dev).to(torch.uint16).view(torch.bfloat16)
+        w_new = torch.where(flip, bits, w_prev)
+    payload = encode_xor_delta(w_prev, w_new)
+    recon = w_prev.clone()
+    decode_xor_delta_inplace(recon, payload)
+    assert torch.equal(recon.view(torch.uint16), w_new.view(torch.uint16))

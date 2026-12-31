@@ -1,0 +1,462 @@
+{
+  "device": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "torch": "2.11.0+cu128",
+  "cuda_extension": true,
+  "timestamp_unix": 1798745474,
+  "lr_sweep": [
+    {
+      "lr": 1e-06,
+      "slab_elems": 67108864,
+      "original_mb": 134.22,
+      "wire_mb": 17.58,
+      "payload_reduction_pct": 86.9,
+      "compression_ratio": 7.634,
+      "encode_ms": 4.143,
+      "decode_ms": 4.885,
+      "net_effective_gbps_at_50": 14.31,
+      "speedup_vs_raw_at_50": 0.286,
+      "break_even_link_gbps": 12.92,
+      "decode_overlapped_break_even_gbps": 23.88,
+      "bitwise_exact": true
+    },
+    {
+      "lr": 1e-05,
+      "slab_elems": 67108864,
+      "original_mb": 134.22,
+      "wire_mb": 24.67,
+      "payload_reduction_pct": 81.62,
+      "compression_ratio": 5.441,
+      "encode_ms": 5.188,
+      "decode_ms": 5.818,
+      "net_effective_gbps_at_50": 11.672,
+      "speedup_vs_raw_at_50": 0.233,
+      "break_even_link_gbps": 9.95,
+      "decode_overlapped_break_even_gbps": 18.83,
+      "bitwise_exact": true
+    },
+    {
+      "lr": 0.0001,
+      "slab_elems": 67108864,
+      "original_mb": 134.22,
+      "wire_mb": 63.18,
+      "payload_reduction_pct": 52.93,
+      "compression_ratio": 2.125,
+      "encode_ms": 5.083,
+      "decode_ms": 6.419,
+      "net_effective_gbps_at_50": 10.514,
+      "speedup_vs_raw_at_50": 0.21,
+      "break_even_link_gbps": 6.18,
+      "decode_overlapped_break_even_gbps": 11.07,
+      "bitwise_exact": true
+    }
+  ],
+  "size_sweep": [
+    {
+      "slab_mb": 2,
+      "lr": 1e-05,
+      "wire_mb": 0.385,
+      "payload_reduction_pct": 81.64,
+      "compression_ratio": 5.446,
+      "encode_ms": 0.385,
+      "decode_ms": 0.33,
+      "net_effective_gbps_at_50": 2.9,
+      "bitwise_exact": true
+    },
+    {
+      "slab_mb": 16,
+      "lr": 1e-05,
+      "wire_mb": 3.083,
+      "payload_reduction_pct": 81.63,
+      "compression_ratio": 5.443,
+      "encode_ms": 0.634,
+      "decode_ms": 0.504,
+      "net_effective_gbps_at_50": 13.991,
+      "bitwise_exact": true
+    },
+    {
+      "slab_mb": 64,
+      "lr": 1e-05,
+      "wire_mb": 12.336,
+      "payload_reduction_pct": 81.62,
+      "compression_ratio": 5.44,
+      "encode_ms": 2.324,
+      "decode_ms": 3.374,
+      "net_effective_gbps_at_50": 11.288,
+      "bitwise_exact": true
+    },
+    {
+      "slab_mb": 128,
+      "lr": 1e-05,
+      "wire_mb": 24.668,
+      "payload_reduction_pct": 81.62,
+      "compression_ratio": 5.441,
+      "encode_ms": 4.467,
+      "decode_ms": 5.367,
+      "net_effective_gbps_at_50": 12.996,
+      "bitwise_exact": true
+    },
+    {
+      "slab_mb": 256,
+      "lr": 1e-05,
+      "wire_mb": 49.336,
+      "payload_reduction_pct": 81.62,
+      "compression_ratio": 5.441,
+      "encode_ms": 9.378,
+      "decode_ms": 11.577,
+      "net_effective_gbps_at_50": 12.234,
+      "bitwise_exact": true
+    }
+  ],
+  "link_model": [
+    {
+      "lr": 1e-06,
+      "link_gbps": 5.0,
+      "total_refit_ms": 12.544,
+      "raw_refit_ms": 26.844,
+      "speedup_vs_raw": 2.14,
+      "net_effective_gbps": 10.7
+    },
+    {
+      "lr": 1e-06,
+      "link_gbps": 10.0,
+      "total_refit_ms": 10.786,
+      "raw_refit_ms": 13.422,
+      "speedup_vs_raw": 1.244,
+      "net_effective_gbps": 12.444
+    },
+    {
+      "lr": 1e-06,
+      "link_gbps": 25.0,
+      "total_refit_ms": 9.731,
+      "raw_refit_ms": 5.369,
+      "speedup_vs_raw": 0.552,
+      "net_effective_gbps": 13.793
+    },
+    {
+      "lr": 1e-06,
+      "link_gbps": 50.0,
+      "total_refit_ms": 9.38,
+      "raw_refit_ms": 2.684,
+      "speedup_vs_raw": 0.286,
+      "net_effective_gbps": 14.31
+    },
+    {
+      "lr": 1e-06,
+      "link_gbps": 100.0,
+      "total_refit_ms": 9.204,
+      "raw_refit_ms": 1.342,
+      "speedup_vs_raw": 0.146,
+      "net_effective_gbps": 14.583
+    },
+    {
+      "lr": 1e-05,
+      "link_gbps": 5.0,
+      "total_refit_ms": 15.94,
+      "raw_refit_ms": 26.844,
+      "speedup_vs_raw": 1.684,
+      "net_effective_gbps": 8.42
+    },
+    {
+      "lr": 1e-05,
+      "link_gbps": 10.0,
+      "total_refit_ms": 13.473,
+      "raw_refit_ms": 13.422,
+      "speedup_vs_raw": 0.996,
+      "net_effective_gbps": 9.962
+    },
+    {
+      "lr": 1e-05,
+      "link_gbps": 25.0,
+      "total_refit_ms": 11.993,
+      "raw_refit_ms": 5.369,
+      "speedup_vs_raw": 0.448,
+      "net_effective_gbps": 11.192
+    },
+    {
+      "lr": 1e-05,
+      "link_gbps": 50.0,
+      "total_refit_ms": 11.499,
+      "raw_refit_ms": 2.684,
+      "speedup_vs_raw": 0.233,
+      "net_effective_gbps": 11.672
+    },
+    {
+      "lr": 1e-05,
+      "link_gbps": 100.0,
+      "total_refit_ms": 11.253,
+      "raw_refit_ms": 1.342,
+      "speedup_vs_raw": 0.119,
+      "net_effective_gbps": 11.928
+    },
+    {
+      "lr": 0.0001,
+      "link_gbps": 5.0,
+      "total_refit_ms": 24.138,
+      "raw_refit_ms": 26.844,
+      "speedup_vs_raw": 1.112,
+      "net_effective_gbps": 5.561
+    },
+    {
+      "lr": 0.0001,
+      "link_gbps": 10.0,
+      "total_refit_ms": 17.82,
+      "raw_refit_ms": 13.422,
+      "speedup_vs_raw": 0.753,
+      "net_effective_gbps": 7.532
+    },
+    {
+      "lr": 0.0001,
+      "link_gbps": 25.0,
+      "total_refit_ms": 14.029,
+      "raw_refit_ms": 5.369,
+      "speedup_vs_raw": 0.383,
+      "net_effective_gbps": 9.567
+    },
+    {
+      "lr": 0.0001,
+      "link_gbps": 50.0,
+      "total_refit_ms": 12.766,
+      "raw_refit_ms": 2.684,
+      "speedup_vs_raw": 0.21,
+      "net_effective_gbps": 10.514
+    },
+    {
+      "lr": 0.0001,
+      "link_gbps": 100.0,
+      "total_refit_ms": 12.134,
+      "raw_refit_ms": 1.342,
+      "speedup_vs_raw": 0.111,
+      "net_effective_gbps": 11.062
+    }
+  ],
+  "integrity": {
+    "all_cases_exact": true,
+    "num_cases": 35,
+    "cases": [
+      {
+        "num_elems": 1,
+        "pattern": "all_flip",
+        "wire_bytes": 10,
+        "bitwise_exact": true
+      },
+      {
+        "num_elems": 1,
+        "pattern": "sparse_1pct",
+        "wire_bytes": 8,
+        "bitwise_exact": true
+      },
+      {
+        "num_elems": 1,
+        "pattern": "sparse_10pct",
+        "wire_bytes": 8,
+        "bitwise_exact": true
+      },
+      {
+        "num_elems": 1,
+        "pattern": "half",
+        "wire_bytes": 8,
+        "bitwise_exact": true
+      },
+      {
+        "num_elems": 1,
+        "pattern": "identical",
+        "wire_bytes": 8,
+        "bitwise_exact": true
+      },
+      {
+        "num_elems": 31,
+        "pattern": "all_flip",
+        "wire_bytes": 70,
+        "bitwise_exact": true
+      },
+      {
+        "num_elems": 31,
+        "pattern": "sparse_1pct",
+        "wire_bytes": 10,
+        "bitwise_exact": true
+      },
+      {
+        "num_elems": 31,
+        "pattern": "sparse_10pct",
+        "wire_bytes": 12,
+        "bitwise_exact": true
+      },
+      {
+        "num_elems": 31,
+        "pattern": "half",
+        "wire_bytes": 41,
+        "bitwise_exact": true
+      },
+      {
+        "num_elems": 31,
+        "pattern": "identical",
+        "wire_bytes": 8,
+        "bitwise_exact": true
+      },
+      {
+        "num_elems": 32,
+        "pattern": "all_flip",
+        "wire_bytes": 72,
+        "bitwise_exact": true
+      },
+      {
+        "num_elems": 32,
+        "pattern": "sparse_1pct",
+        "wire_bytes": 8,
+        "bitwise_exact": true
+      },
+      {
+        "num_elems": 32,
+        "pattern": "sparse_10pct",
+        "wire_bytes": 10,
+        "bitwise_exact": true
+      },
+      {
+        "num_elems": 32,
+        "pattern": "half",
+        "wire_bytes": 38,
+        "bitwise_exact": true
+      },
+      {
+        "num_elems": 32,
+        "pattern": "identical",
+        "wire_bytes": 8,
+        "bitwise_exact": true
+      },
+      {
+        "num_elems": 33,
+        "pattern": "all_flip",
+        "wire_bytes": 82,
+        "bitwise_exact": true
+      },
+      {
+        "num_elems": 33,
+        "pattern": "sparse_1pct",
+        "wire_bytes": 16,
+        "bitwise_exact": true
+      },
+      {
+        "num_elems": 33,
+        "pattern": "sparse_10pct",
+        "wire_bytes": 18,
+        "bitwise_exact": true
+      },
+      {
+        "num_elems": 33,
+        "pattern": "half",
+        "wire_bytes": 56,
+        "bitwise_exact": true
+      },
+      {
+        "num_elems": 33,
+        "pattern": "identical",
+        "wire_bytes": 16,
+        "bitwise_exact": true
+      },
+      {
+        "num_elems": 1023,
+        "pattern": "all_flip",
+        "wire_bytes": 2302,
+        "bitwise_exact": true
+      },
+      {
+        "num_elems": 1023,
+        "pattern": "sparse_1pct",
+        "wire_bytes": 284,
+        "bitwise_exact": true
+      },
+      {
+        "num_elems": 1023,
+        "pattern": "sparse_10pct",
+        "wire_bytes": 467,
+        "bitwise_exact": true
+      },
+      {
+        "num_elems": 1023,
+        "pattern": "half",
+        "wire_bytes": 1265,
+        "bitwise_exact": true
+      },
+      {
+        "num_elems": 1023,
+        "pattern": "identical",
+        "wire_bytes": 256,
+        "bitwise_exact": true
+      },
+      {
+        "num_elems": 1024,
+        "pattern": "all_flip",
+        "wire_bytes": 2304,
+        "bitwise_exact": true
+      },
+      {
+        "num_elems": 1024,
+        "pattern": "sparse_1pct",
+        "wire_bytes": 266,
+        "bitwise_exact": true
+      },
+      {
+        "num_elems": 1024,
+        "pattern": "sparse_10pct",
+        "wire_bytes": 464,
+        "bitwise_exact": true
+      },
+      {
+        "num_elems": 1024,
+        "pattern": "half",
+        "wire_bytes": 1260,
+        "bitwise_exact": true
+      },
+      {
+        "num_elems": 1024,
+        "pattern": "identical",
+        "wire_bytes": 256,
+        "bitwise_exact": true
+      },
+      {
+        "num_elems": 65537,
+        "pattern": "all_flip",
+        "wire_bytes": 147466,
+        "bitwise_exact": true
+      },
+      {
+        "num_elems": 65537,
+        "pattern": "sparse_1pct",
+        "wire_bytes": 17736,
+        "bitwise_exact": true
+      },
+      {
+        "num_elems": 65537,
+        "pattern": "sparse_10pct",
+        "wire_bytes": 29282,
+        "bitwise_exact": true
+      },
+      {
+        "num_elems": 65537,
+        "pattern": "half",
+        "wire_bytes": 81712,
+        "bitwise_exact": true
+      },
+      {
+        "num_elems": 65537,
+        "pattern": "identical",
+        "wire_bytes": 16392,
+        "bitwise_exact": true
+      }
+    ]
+  },
+  "torture": [
+    {
+      "mode": "ungated",
+      "iterations": 10000,
+      "corruptions": 9996,
+      "stale_reposts_gated": 0
+    },
+    {
+      "mode": "state_gated",
+      "iterations": 10000,
+      "corruptions": 0,
+      "stale_reposts_gated": 7997
+    }
+  ]
+}
