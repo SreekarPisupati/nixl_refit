@@ -6,7 +6,7 @@ export GPU_TIER="${GPU_TIER:-aikosh-5g}"
 export MAX_VRAM_MB="${MAX_VRAM_MB:-4200}"
 
 echo "=== [1/4] GPU Tier Gate Check (tier=${GPU_TIER}, max_vram=${MAX_VRAM_MB} MB) ==="
-python3 -m pytest -q
+PYTHONPATH=src python3 -m pytest -q
 
 echo "=== [2/4] Build & Test NIXL Linux Harness via Meson ==="
 meson setup linux_nixl/build linux_nixl --wipe || meson setup linux_nixl/build linux_nixl

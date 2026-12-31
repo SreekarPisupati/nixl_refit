@@ -1,0 +1,44 @@
+=== [1/4] GPU Tier Gate Check (tier=aikosh-5g, max_vram=4200 MB) ===
+[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m                                                     [100%][0m
+[32m[32m[1m20 passed[0m[32m in 42.86s[0m[0m
+=== [2/4] Build & Test NIXL Linux Harness via Meson ===
+The Meson build system
+Version: 1.12.1
+Source dir: /home/aikosh/work/p2-nixl-refit/linux_nixl
+Build dir: /home/aikosh/work/p2-nixl-refit/linux_nixl/build
+Build type: native build
+Project name: p2_nixl_harness
+Project version: 0.1.0
+C++ compiler for the host machine: c++ (gcc 11.4.0 "c++ (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0")
+C++ linker for the host machine: c++ ld.bfd 2.38
+Host machine cpu family: x86_64
+Host machine cpu: x86_64
+Did not find pkg-config by name 'pkg-config'
+Found pkg-config: NO
+Did not find CMake 'cmake'
+Found CMake: NO
+Run-time dependency nixl found: NO 
+
+linux_nixl/meson.build:6:11: ERROR: Dependency lookup for nixl with method 'pkg-config' failed: Pkg-config for machine host machine not found. Giving up.
+
+A full log can be found at /home/aikosh/work/p2-nixl-refit/linux_nixl/build/meson-logs/meson-log.txt
+The Meson build system
+Version: 1.12.1
+Source dir: /home/aikosh/work/p2-nixl-refit/linux_nixl
+Build dir: /home/aikosh/work/p2-nixl-refit/linux_nixl/build
+Build type: native build
+Project name: p2_nixl_harness
+Project version: 0.1.0
+C++ compiler for the host machine: c++ (gcc 11.4.0 "c++ (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0")
+C++ linker for the host machine: c++ ld.bfd 2.38
+Host machine cpu family: x86_64
+Host machine cpu: x86_64
+Did not find pkg-config by name 'pkg-config'
+Found pkg-config: NO
+Did not find CMake 'cmake'
+Found CMake: NO
+Run-time dependency nixl found: NO 
+
+linux_nixl/meson.build:6:11: ERROR: Dependency lookup for nixl with method 'pkg-config' failed: Pkg-config for machine host machine not found. Giving up.
+
+A full log can be found at /home/aikosh/work/p2-nixl-refit/linux_nixl/build/meson-logs/meson-log.txt
