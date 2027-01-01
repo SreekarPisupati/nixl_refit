@@ -19,11 +19,15 @@ iterative GRPO. I broke the cost into three pieces and built a local, testable h
   LR/size sweeps, 35-case adversarial integrity audit, and the 10,000-iteration Python
   handle-repost torture suite. Results: `results/local_bench_rtx4050.md` + `.json`.
 - **Derived from measured timings:** effective refit GB/s and break-even link bandwidth.
-- **Not measured yet:** NIXL slab registration, descriptor coalescing, and multi-node M2N.
-  The harnesses exist in `linux_nixl/` (`slab_bench.cpp`, `repost_torture.cpp`,
-  `m2n_reshard_bench.py`) but need a Linux box with `nixl` + `pkg-config` + Meson. The previous
-  `aikosh-5g` attempt passed the 20 tests and then stopped at `meson` because `pkg-config` was
-  missing (`results/aikosh_5g/p2_nixl.log`). I am not reporting numbers for that part.
+- **Measured locally in WSL2 (Ubuntu 24.04, single-node loopback):** the NIXL C++ harnesses
+  (`slab_bench.cpp`, `repost_torture.cpp`) compiled with g++ 13.3 against the `nixl-cu12`
+  1.6.0 wheel libraries and NIXL v1.6.0 headers, and ran with the wheel's UCX backend (two
+  agents in one process on one host). Results: `results/local_wsl/SUMMARY.md`.
+- **Not measured yet:** multi-node / InfiniBand M2N reshard (`linux_nixl/m2n_reshard_bench.py`,
+  Spot 4x H100) and the Meson/pkg-config build path (`linux_nixl/meson.build`,
+  `run_remote_tier.sh`). The previous `aikosh-5g` attempt passed the 20 tests and then stopped
+  at `meson` because `pkg-config` was missing (`results/aikosh_5g/p2_nixl.log`). I am not
+  reporting numbers for the multi-node/M2N part.
 
 ## Local measured results
 
@@ -59,6 +63,35 @@ bitwise exact.
 
 This is a Python model of the handle lifecycle + checksums, not a NIXL runtime test.
 
+### Local NIXL harness results (WSL2 Ubuntu 24.04, single-node loopback)
+
+1,024 tensors x 64 KiB (64 MiB DRAM arena), 200 iterations, 5 runs per mode. `nixl-cu12` 1.6.0
+wheel libs + NIXL v1.6.0 headers + bundled UCX backend, two agents in one process on one host.
+
+| Metric (mean +/- sd over 5 runs) | Default | `--skip-desc-merge` |
+|---|---|---|
+| Per-tensor registration (1,024 descs) | 8,529.9 +/- 3,650.5 us | 6,856.1 +/- 3,742.9 us |
+| Slab registration (1 desc) | 64.8 +/- 23.7 us | 55.5 +/- 18.6 us |
+| Registration speedup | 135.9 +/- 44.4x | 136.4 +/- 86.7x |
+| `prepXferDlist` | 92.0 +/- 38.7 us | 128.9 +/- 43.1 us |
+| Avg `makeXferReq` vs `createXferReq` | 17.95 vs 8.44 us (0.47x) | 14.26 vs 9.34 us (0.66x) |
+| Avg `postDuration` | 99.7 +/- 10.8 us | 101.2 +/- 20.8 us |
+| Avg `xferDuration` | 10.72 +/- 1.09 ms | 9.41 +/- 0.38 ms |
+| Telemetry bytes | 13,421,772,800 | 13,421,772,800 |
+
+- **Slab registration wins:** ~46x-275x lower registration time (mean ~136x); run-to-run spread
+  is large, so I quote the range rather than one point.
+- **Split path did not pay off in NIXL 1.6.0 here:** `prepXferDlist` costs 92-129 us once, and
+  `makeXferReq` is ~1.5x-2.1x slower than `createXferReq` on this loopback setup. Negative
+  result, reported as measured.
+- **Descriptor merge:** `--skip-desc-merge` moved transfer duration from ~10.7 ms to ~9.4 ms,
+  but run-to-run noise is larger than the delta; not a clear win.
+- **Handle-repost torture:** 3 runs x 10,000 state-gated iterations against real NIXL UCX
+  loopback -> `0 corruptions` in all runs. Checksums are only validated in the gated path.
+
+Still unmeasured: multi-node / IB M2N reshard (`m2n_reshard_bench.py`) and the Meson/pkg-config
+build path. Details: `results/local_wsl/SUMMARY.md`.
+
 ## Layout
 
 - `csrc/xor_delta.cu`, `csrc/bindings.cpp` - CUDA BF16 XOR-delta kernels and PyTorch extension.
@@ -66,7 +99,7 @@ This is a Python model of the handle lifecycle + checksums, not a NIXL runtime t
   effective refit bandwidth, break-even link helpers), `repost_torture.py` (state machine and
   checksum torture).
 - `scripts/bench_local.py` - regenerates the local JSON/Markdown results.
-- `linux_nixl/` - C++20/Meson NIXL harnesses for Linux/Spot tiers.
+- `linux_nixl/` - C++20/Meson NIXL harnesses for Linux/Spot tiers; `run_local_wsl_nixl.sh` builds and runs the C++ harnesses against the `nixl-cu12` wheel + NIXL v1.6.0 headers without Meson/pkg-config.
 - `tests/` - 28 pytest tests.
 
 ## Reproduce
@@ -76,10 +109,18 @@ This is a Python model of the handle lifecycle + checksums, not a NIXL runtime t
 $env:PYTHONPATH="src"; .venv\Scripts\python.exe scripts\bench_local.py
 ```
 
-On Linux with NIXL installed:
+On Linux with NIXL + pkg-config + Meson installed:
 
 ```bash
 bash linux_nixl/run_remote_tier.sh
+```
+
+On WSL2 / Linux with the `nixl-cu12` 1.6.0 wheel and NIXL v1.6.0 headers (no Meson needed):
+
+```bash
+python3 -m pip install --user --no-deps nixl nixl-cu12
+git clone --depth 1 --branch v1.6.0 https://github.com/ai-dynamo/nixl.git "$HOME/nixl-src"
+bash linux_nixl/run_local_wsl_nixl.sh
 ```
 
 ## References

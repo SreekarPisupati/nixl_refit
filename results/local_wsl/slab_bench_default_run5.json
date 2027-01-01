@@ -1,0 +1,15 @@
+{
+  "num_tensors": 1024,
+  "total_bytes": 67108864,
+  "skip_desc_merge": false,
+  "per_tensor_reg_us": 5212.2,
+  "slab_reg_us": 47.449,
+  "reg_speedup_x": 109.849,
+  "prep_dlist_us": 68.526,
+  "avg_make_xfer_req_us": 16.7824,
+  "avg_create_xfer_req_us": 8.56803,
+  "lookup_speedup_x": 0.510535,
+  "avg_post_duration_us": 103.855,
+  "avg_xfer_duration_us": 10593.3,
+  "telemetry_total_bytes": 13421772800
+}
